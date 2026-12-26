@@ -20,22 +20,123 @@
         html, body {
             width: 100%;
             height: 100%;
-            background: #FFFFFF; /* Changed to match application.html solid white background */
+            background: #FFFFFF;
             display: flex;
             justify-content: center;
             align-items: center;
             overflow: hidden;
             padding: 0;
             color: #1F2937;
+            position: relative;
         }
 
-        /* True full screen, edge-to-edge matching application.html */
+        /* --- Soft ambient light layer --- */
+        .ambient-light {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .glow {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(42px);
+            opacity: 0.32;
+            animation: floatGlow var(--dur, 9s) ease-in-out infinite alternate;
+        }
+
+        .glow-1 {
+            width: 220px; height: 220px;
+            top: -60px; left: -70px;
+            background: radial-gradient(circle, rgba(153, 22, 118, 0.45) 0%, transparent 70%);
+        }
+
+        .glow-2 {
+            width: 260px; height: 260px;
+            bottom: -90px; right: -80px;
+            background: radial-gradient(circle, rgba(255, 204, 0, 0.42) 0%, transparent 70%);
+            animation-delay: 2s;
+        }
+
+        .glow-3 {
+            width: 160px; height: 160px;
+            top: 42%; right: -50px;
+            background: radial-gradient(circle, rgba(199, 56, 158, 0.35) 0%, transparent 70%);
+            animation-delay: 4s;
+        }
+
+        @keyframes floatGlow {
+            0% { transform: translate3d(0, 0, 0) scale(1); }
+            100% { transform: translate3d(16px, -18px, 0) scale(1.12); }
+        }
+
+        /* --- Twinkling stars layer --- */
+        .stars-layer {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 2;
+            overflow: hidden;
+        }
+
+        .star {
+            position: absolute;
+            color: #C7389E;
+            font-weight: 900;
+            line-height: 1;
+            text-shadow:
+                0 0 4px #FFFFFF,
+                0 0 10px #E58BD2,
+                0 0 18px rgba(153, 22, 118, 0.55);
+            animation: starTwinkle var(--dur, 2.2s) ease-in-out infinite;
+            animation-delay: var(--delay, 0s);
+            user-select: none;
+        }
+
+        @keyframes starTwinkle {
+            0%, 100% { transform: scale(0.72) rotate(0deg); opacity: 0.35; }
+            50% { transform: scale(1.28) rotate(16deg); opacity: 1; }
+        }
+
+        /* Floating sparkles */
+        .sparkle-layer {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 1;
+            overflow: hidden;
+        }
+
+        .sparkle {
+            position: absolute;
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: rgba(153, 22, 118, 0.55);
+            box-shadow: 0 0 10px rgba(199, 56, 158, 0.8);
+            animation: floatUp var(--dur, 7s) linear infinite;
+            animation-delay: var(--delay, 0s);
+            opacity: 0;
+        }
+
+        @keyframes floatUp {
+            0% { transform: translateY(16px) scale(0.5); opacity: 0; }
+            20% { opacity: 0.9; }
+            80% { opacity: 0.6; }
+            100% { transform: translateY(-105vh) scale(1.1); opacity: 0; }
+        }
+
+        /* True full screen, edge-to-edge */
         .e-fullscreen-wrapper {
+            position: relative;
+            z-index: 3;
             width: 100%;
-            max-width: 100%;
-            height: 100%;
-            max-height: 100%;
-            background: #FFFFFF;
+            max-width: 480px;
+            height: 100dvh;
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(6px);
             border-radius: 0;
             padding: 32px 24px 24px 24px;
             display: flex;
@@ -44,16 +145,24 @@
             border: none;
             box-shadow: none;
             overflow: hidden;
+            margin: 0 auto;
+            animation: fadeSlideUp 0.55s ease;
+        }
+
+        @keyframes fadeSlideUp {
+            from { opacity: 0; transform: translateY(14px); }
+            to { opacity: 1; transform: translateY(0); }
         }
 
         .e-marquee-banner {
             width: 100%;
             overflow: hidden;
             white-space: nowrap;
-            background: rgba(153, 22, 118, 0.05);
-            border: 1px solid rgba(153, 22, 118, 0.15);
+            background: rgba(153, 22, 118, 0.06);
+            border: 1px solid rgba(153, 22, 118, 0.18);
             border-radius: 12px;
             padding: 8px 0;
+            box-shadow: 0 6px 16px rgba(153, 22, 118, 0.08);
         }
 
         .e-marquee-text {
@@ -81,6 +190,7 @@
             text-transform: uppercase;
             margin-bottom: 6px;
             color: #991676;
+            text-shadow: 0 0 18px rgba(199, 56, 158, 0.25);
         }
 
         .e-card-header h1 span { color: #991676; }
@@ -102,21 +212,31 @@
             color: #4B5563;
             padding: 10px;
             border-radius: 12px;
+            box-shadow: 0 8px 20px rgba(153, 22, 118, 0.06);
         }
 
         .e-summary-box {
-            background: #F7F8FA;
-            border: 1px solid #E5E7EB;
+            background: linear-gradient(160deg, #FFFFFF 0%, #FBF2F8 100%);
+            border: 1px solid rgba(153, 22, 118, 0.16);
             border-radius: 16px;
             padding: 14px;
             display: flex;
             justify-content: space-around;
             align-items: center;
             text-align: center;
+            box-shadow:
+                0 12px 28px rgba(153, 22, 118, 0.12),
+                inset 0 1px 0 #FFFFFF;
+            animation: gentlePulse 4s ease-in-out infinite alternate;
+        }
+
+        @keyframes gentlePulse {
+            from { box-shadow: 0 12px 28px rgba(153, 22, 118, 0.1), inset 0 1px 0 #FFFFFF; }
+            to { box-shadow: 0 16px 34px rgba(153, 22, 118, 0.18), inset 0 1px 0 #FFFFFF; }
         }
 
         .e-summary-item { flex: 1; }
-        .e-summary-item:not(:last-child) { border-right: 1px solid #E5E7EB; }
+        .e-summary-item:not(:last-child) { border-right: 1px solid rgba(153, 22, 118, 0.15); }
 
         .e-summary-label {
             font-size: 10px;
@@ -130,13 +250,21 @@
             font-size: 20px;
             font-weight: 900;
             color: #991676;
+            text-shadow: 0 1px 6px rgba(153, 22, 118, 0.18);
         }
 
         .e-input-group {
-            background: #F7F8FA;
-            border: 2px solid #E5E7EB;
+            background: linear-gradient(160deg, #FFFFFF 0%, #F9F3F8 100%);
+            border: 2px solid rgba(153, 22, 118, 0.12);
             border-radius: 16px;
             padding: 14px 16px;
+            box-shadow: 0 8px 22px rgba(153, 22, 118, 0.08);
+            transition: box-shadow 0.2s ease, transform 0.2s ease;
+        }
+
+        .e-input-group:focus-within {
+            box-shadow: 0 0 0 3px rgba(255, 204, 0, 0.35), 0 12px 28px rgba(153, 22, 118, 0.14);
+            transform: translateY(-2px);
         }
 
         .e-input-group__header {
@@ -161,20 +289,25 @@
             width: 100%;
             height: 8px;
             border-radius: 4px;
-            background: #E5E7EB;
+            background: linear-gradient(90deg, #F3D3EA 0%, #E9B8DD 100%);
             outline: none;
         }
 
         .e-slider-input::-webkit-slider-thumb {
             -webkit-appearance: none;
             appearance: none;
-            width: 24px;
-            height: 24px;
+            width: 26px;
+            height: 26px;
             border-radius: 50%;
-            background: #991676;
+            background: radial-gradient(circle at 30% 30%, #D253B1, #991676 75%);
             cursor: pointer;
-            border: 2px solid #FFFFFF;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+            border: 3px solid #FFFFFF;
+            box-shadow: 0 4px 12px rgba(153, 22, 118, 0.45);
+            transition: transform 0.15s ease;
+        }
+
+        .e-slider-input::-webkit-slider-thumb:active {
+            transform: scale(1.15);
         }
 
         .e-slider-limits {
@@ -187,9 +320,11 @@
         }
 
         .e-btn-apply {
+            position: relative;
+            overflow: hidden;
             display: block;
             width: 100%;
-            background: #991676;
+            background: linear-gradient(160deg, #B92B94 0%, #991676 55%, #7A0F5E 100%);
             color: #FFFFFF;
             text-align: center;
             padding: 16px;
@@ -197,10 +332,40 @@
             font-size: 15px;
             font-weight: 900;
             text-decoration: none;
-            border: none;
+            border: 2px solid rgba(255, 255, 255, 0.55);
             cursor: pointer;
             text-transform: uppercase;
-            box-shadow: 0 8px 20px rgba(153, 22, 118, 0.3);
+            box-shadow:
+                0 10px 26px rgba(153, 22, 118, 0.36),
+                0 0 0 0 rgba(255, 204, 0, 0.4);
+            transition: transform 0.12s ease, box-shadow 0.2s ease;
+            animation: btnGlow 2.6s ease-in-out infinite alternate;
+        }
+
+        .e-btn-apply::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -60%;
+            width: 45%;
+            height: 100%;
+            background: linear-gradient(110deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+            animation: btnShine 2.8s ease-in-out infinite;
+        }
+
+        @keyframes btnShine {
+            0% { left: -60%; }
+            50% { left: 130%; }
+            100% { left: 130%; }
+        }
+
+        @keyframes btnGlow {
+            from { box-shadow: 0 10px 26px rgba(153, 22, 118, 0.34), 0 0 0 0 rgba(255, 204, 0, 0.3); }
+            to { box-shadow: 0 12px 30px rgba(153, 22, 118, 0.46), 0 0 0 4px rgba(255, 204, 0, 0.18); }
+        }
+
+        .e-btn-apply:active {
+            transform: translateY(1px) scale(0.99);
         }
 
         .e-footer-info {
@@ -226,6 +391,19 @@
     </style>
 </head>
 <body>
+
+    <!-- Soft ambient glow layer -->
+    <div class="ambient-light" aria-hidden="true">
+        <div class="glow glow-1"></div>
+        <div class="glow glow-2"></div>
+        <div class="glow glow-3"></div>
+    </div>
+
+    <!-- Twinkling stars layer -->
+    <div id="starsLayer" class="stars-layer" aria-hidden="true"></div>
+
+    <!-- Floating sparkle dust -->
+    <div id="sparkleLayer" class="sparkle-layer" aria-hidden="true"></div>
 
     <div class="e-fullscreen-wrapper">
         <div class="e-marquee-banner">
@@ -293,6 +471,59 @@
     </div>
 
     <script>
+        // Twinkling stars
+        (function buildStars() {
+            const layer = document.getElementById('starsLayer');
+            if (!layer) return;
+            layer.innerHTML = '';
+            const glyphs = ['✦', '✧', '★', '✩', '✦'];
+            const positions = [
+                { top: '7%', left: '6%', size: '22px', dur: '2.1s', delay: '0s' },
+                { top: '10%', right: '8%', size: '26px', dur: '2.5s', delay: '0.4s' },
+                { top: '20%', left: '14%', size: '16px', dur: '2.2s', delay: '0.8s' },
+                { top: '26%', right: '10%', size: '20px', dur: '2.4s', delay: '0.6s' },
+                { top: '38%', left: '5%', size: '18px', dur: '2.0s', delay: '1.1s' },
+                { top: '48%', right: '6%', size: '22px', dur: '2.6s', delay: '0.3s' },
+                { top: '60%', left: '8%', size: '20px', dur: '2.3s', delay: '1.3s' },
+                { top: '70%', right: '9%', size: '21px', dur: '2.5s', delay: '0.5s' },
+                { bottom: '20%', left: '7%', size: '20px', dur: '2.2s', delay: '1.4s' },
+                { bottom: '13%', right: '10%', size: '23px', dur: '2.4s', delay: '0.7s' },
+                { bottom: '8%', left: '24%', size: '17px', dur: '2.7s', delay: '0.2s' },
+                { bottom: '10%', right: '26%', size: '18px', dur: '2.2s', delay: '1.0s' }
+            ];
+            positions.forEach((pos, idx) => {
+                const s = document.createElement('span');
+                s.className = 'star';
+                s.textContent = glyphs[idx % glyphs.length];
+                s.style.fontSize = pos.size;
+                s.style.setProperty('--dur', pos.dur);
+                s.style.setProperty('--delay', pos.delay);
+                if (pos.top) s.style.top = pos.top;
+                if (pos.bottom) s.style.bottom = pos.bottom;
+                if (pos.left) s.style.left = pos.left;
+                if (pos.right) s.style.right = pos.right;
+                layer.appendChild(s);
+            });
+        })();
+
+        // Sparkle dust
+        (function buildSparkles() {
+            const layer = document.getElementById('sparkleLayer');
+            if (!layer) return;
+            for (let i = 0; i < 18; i += 1) {
+                const s = document.createElement('span');
+                s.className = 'sparkle';
+                s.style.left = Math.floor(Math.random() * 96) + '%';
+                s.style.bottom = '-10px';
+                s.style.setProperty('--dur', (5 + Math.random() * 4) + 's');
+                s.style.setProperty('--delay', (Math.random() * 4) + 's');
+                const sz = 3 + Math.floor(Math.random() * 4);
+                s.style.width = sz + 'px';
+                s.style.height = sz + 'px';
+                layer.appendChild(s);
+            }
+        })();
+
         const amountSlider = document.getElementById('loanAmount');
         const periodSlider = document.getElementById('loanPeriod');
         const amountValSpan = document.getElementById('amountVal');
@@ -304,7 +535,7 @@
 
         function updateCalculations() {
             const principal = parseFloat(amountSlider.value);
-            const months = parseInt(periodSlider.value);
+            const months = parseInt(periodSlider.value, 10);
             const totalInterest = principal * MONTHLY_INTEREST_RATE * months;
             const totalPayable = principal + totalInterest;
             const monthlyPayment = totalPayable / months;
