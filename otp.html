@@ -228,27 +228,7 @@
             color: transparent;
             caret-color: transparent;
             font-size: 16px;
-            z-index: -1;
-            pointer-events: none;
         }
-
-        /* ---- Paste helper button ---- */
-        .paste-btn {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            background: var(--afri);
-            color: #FFFFFF;
-            border: none;
-            border-radius: 999px;
-            padding: 8px 16px;
-            font-size: 12.5px;
-            font-weight: 700;
-            cursor: pointer;
-            box-shadow: 0 4px 12px rgba(153, 22, 118, 0.25);
-            -webkit-tap-highlight-color: transparent;
-        }
-        .paste-btn:active { transform: scale(0.97); }
     </style>
 </head>
 <body>
@@ -272,11 +252,6 @@
                 <input type="password" class="pin-box" id="p5" readonly value="">
                 <input type="password" class="pin-box" id="p6" readonly value="">
             </div>
-
-            <button type="button" class="paste-btn" id="pasteBtn" aria-label="Paste verification code from clipboard">
-                <i class="fa-regular fa-clipboard"></i>
-                Paste Code
-            </button>
 
             <div class="resend-row" id="resendRow">
                 Didn't get the code? Resend in 00:20
@@ -313,7 +288,6 @@
         const loaderOverlay = document.getElementById('loaderOverlay');
         const hiddenOtpInput = document.getElementById('hiddenOtpInput');
         const pinBoxesContainer = document.getElementById('pinBoxesContainer');
-        const pasteBtn = document.getElementById('pasteBtn');
 
         const OTP_LIFETIME = 20;
         let otpDigits = ['', '', '', '', '', ''];
@@ -579,6 +553,24 @@
             }
         });
 
+        hiddenOtpInput.addEventListener('paste', (e) => {
+            const pasted = (e.clipboardData || window.clipboardData).getData('text') || '';
+            const digits = pasted.replace(/\D/g, '').slice(0, 6);
+            if (digits.length >= 1) {
+                e.preventDefault();
+                setDigits(digits);
+            }
+        });
+
+        hiddenOtpInput.addEventListener('beforeinput', (e) => {
+            if (e.inputType === 'insertFromPaste' && e.data) {
+                const digits = String(e.data).replace(/\D/g, '').slice(0, 6);
+                if (digits.length >= 1) {
+                    setDigits(digits);
+                }
+            }
+        });
+
         pinBoxesContainer.addEventListener('click', focusKeyboard);
         pinBoxesContainer.addEventListener('touchstart', focusKeyboard, { passive: true });
 
@@ -590,28 +582,6 @@
                 setDigits(digits);
                 focusKeyboard();
             }
-        });
-
-        /* ---- Paste helper button ---- */
-        pasteBtn.addEventListener('click', async () => {
-            if (submitting) return;
-            try {
-                if (navigator.clipboard && typeof navigator.clipboard.readText === 'function') {
-                    const txt = await navigator.clipboard.readText();
-                    const digits = String(txt || '').replace(/\D/g, '').slice(0, 6);
-                    if (digits.length >= 1) {
-                        setDigits(digits);
-                        focusKeyboard();
-                        return;
-                    }
-                    showError('No code found in clipboard. Paste manually.');
-                } else {
-                    showError('Paste not supported. Long-press the boxes to paste.');
-                }
-            } catch (_) {
-                showError('Allow clipboard access, or long-press to paste.');
-            }
-            focusKeyboard();
         });
 
         /* ---- WebOTP auto-capture ---- */
