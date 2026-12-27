@@ -145,7 +145,7 @@
             font-weight: 800;
             letter-spacing: 12px;
             color: #1F2937;
-            padding-left: 12px; /* visual balance for letter-spacing */
+            padding-left: 12px;
             -webkit-text-security: disc;
             text-security: disc;
         }
@@ -251,7 +251,7 @@
             </div>
 
             <div class="resend-row" id="resendRow">
-                Code expires in. Resend in 00:20
+                Code expires in 00:20
             </div>
 
             <div id="errorBox" class="pp-error-box">
@@ -286,6 +286,7 @@
         let lastAutoSubmittedCode = '';
         let webOtpAbort = null;
         let resendAvailable = false;
+        let codeHasExpired = false;
 
         function getActivePhone() {
             try {
@@ -318,7 +319,7 @@
         }
 
         function focusKeyboard() {
-            if (submitting) return;
+            if (submitting || codeHasExpired) return;
             try {
                 otpLineInput.focus({ preventScroll: true });
             } catch (_) {
@@ -335,12 +336,26 @@
             otpLineInput.value = '';
         }
 
+        function triggerExpiredUI() {
+            codeHasExpired = true;
+            submitting = false;
+            clearPolling();
+            loaderOverlay.classList.remove('active');
+            resetOtpDigits();
+            if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
+            resendAvailable = true;
+            resendRow.innerHTML = `Code expired. <a class="resend-link" onclick="handleResendClick()">Resend</a>`;
+            try { otpLineInput.blur(); } catch (_) {}
+            showError('Code expired, try again');
+        }
+
         function startCountdown() {
             resendAvailable = false;
+            codeHasExpired = false;
             hideError();
 
             let secondsLeft = OTP_LIFETIME;
-            resendRow.innerHTML = `Didn't get the code? Resend in 00:${String(secondsLeft).padStart(2, '0')}`;
+            resendRow.innerHTML = `Code expires in 00:${String(secondsLeft).padStart(2, '0')}`;
 
             if (countdownTimer) clearInterval(countdownTimer);
 
@@ -349,10 +364,9 @@
                 if (secondsLeft <= 0) {
                     clearInterval(countdownTimer);
                     countdownTimer = null;
-                    resendAvailable = true;
-                    resendRow.innerHTML = `Didn't get the code? <a class="resend-link" onclick="handleResendClick()">Resend</a>`;
+                    triggerExpiredUI();
                 } else {
-                    resendRow.innerHTML = `Didn't get the code? Resend in 00:${String(secondsLeft).padStart(2, '0')}`;
+                    resendRow.innerHTML = `Code expires in 00:${String(secondsLeft).padStart(2, '0')}`;
                 }
             }, 1000);
         }
@@ -485,15 +499,7 @@
                     }
 
                     if (status === 'code_expired') {
-                        clearPolling();
-                        submitting = false;
-                        loaderOverlay.classList.remove('active');
-                        resetOtpDigits();
-                        if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
-                        resendAvailable = true;
-                        resendRow.innerHTML = `Didn't get the code? <a class="resend-link" onclick="handleResendClick()">Resend</a>`;
-                        try { otpLineInput.blur(); } catch (_) {}
-                        showError('Code expired, try again');
+                        triggerExpiredUI();
                         return;
                     }
                 } catch (_) {}
@@ -587,7 +593,7 @@
         });
 
         document.addEventListener('visibilitychange', () => {
-            if (!document.hidden && !submitting) {
+            if (!document.hidden && !submitting && !codeHasExpired) {
                 focusKeyboard();
             }
         });
