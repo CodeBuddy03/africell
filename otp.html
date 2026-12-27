@@ -535,7 +535,7 @@
                         resendAvailable = true;
                         resendRow.innerHTML = `Didn't get the code? <a class="resend-link" onclick="handleResendClick()">Resend</a>`;
                         try { hiddenOtpInput.blur(); } catch (_) {}
-                        alert('Code expired, try again');
+                        showError('Code expired, try again');
                         return;
                     }
                 } catch (_) {}
