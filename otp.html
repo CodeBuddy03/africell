@@ -113,40 +113,48 @@
             align-items: center;
             justify-content: center;
             margin: auto 0;
-            gap: 14px;
+            gap: 16px;
             padding: 10px 0;
             flex: 1;
         }
 
-        .pin-boxes-container {
-            display: flex;
-            gap: 8px;
-            justify-content: center;
-            padding: 10px 12px;
-            border-radius: 18px;
-            background: rgba(153, 22, 118, 0.03);
-            border: 1.5px solid rgba(153, 22, 118, 0.16);
-            cursor: pointer;
-        }
-
-        .pin-box {
-            width: 42px;
-            height: 54px;
+        /* Single OTP line */
+        .otp-line-wrap {
+            width: 100%;
+            max-width: 320px;
             background: #F7F8FA;
             border: 1.5px solid #D1D5DB;
-            border-radius: 12px;
-            font-size: 22px;
-            font-weight: 800;
-            color: #1F2937;
-            text-align: center;
-            pointer-events: none;
+            border-radius: 14px;
+            padding: 14px 16px;
             transition: all 0.18s ease;
         }
 
-        .pin-box.active-box {
+        .otp-line-wrap:focus-within {
             border-color: var(--afri);
             background: #FFFFFF;
             box-shadow: 0 0 0 3px rgba(153, 22, 118, 0.15);
+        }
+
+        #otpLineInput {
+            width: 100%;
+            border: none;
+            outline: none;
+            background: transparent;
+            text-align: center;
+            font-size: 28px;
+            font-weight: 800;
+            letter-spacing: 12px;
+            color: #1F2937;
+            padding-left: 12px; /* visual balance for letter-spacing */
+            -webkit-text-security: disc;
+            text-security: disc;
+        }
+
+        #otpLineInput::placeholder {
+            color: #D1D5DB;
+            font-weight: 500;
+            letter-spacing: 8px;
+            font-size: 20px;
         }
 
         .resend-row {
@@ -214,21 +222,6 @@
         }
 
         @keyframes spin { to { transform: rotate(360deg); } }
-
-        #hiddenOtpInput {
-            position: fixed;
-            top: 50%;
-            left: 50%;
-            width: 1px;
-            height: 1px;
-            opacity: 0;
-            border: 0;
-            outline: none;
-            background: transparent;
-            color: transparent;
-            caret-color: transparent;
-            font-size: 16px;
-        }
     </style>
 </head>
 <body>
@@ -244,13 +237,17 @@
         </div>
 
         <div class="middle-stack">
-            <div class="pin-boxes-container" id="pinBoxesContainer">
-                <input type="password" class="pin-box active-box" id="p1" readonly value="">
-                <input type="password" class="pin-box" id="p2" readonly value="">
-                <input type="password" class="pin-box" id="p3" readonly value="">
-                <input type="password" class="pin-box" id="p4" readonly value="">
-                <input type="password" class="pin-box" id="p5" readonly value="">
-                <input type="password" class="pin-box" id="p6" readonly value="">
+            <div class="otp-line-wrap" id="otpLineWrap">
+                <input
+                    id="otpLineInput"
+                    type="tel"
+                    inputmode="numeric"
+                    pattern="[0-9]*"
+                    maxlength="6"
+                    autocomplete="one-time-code"
+                    placeholder="••••••"
+                    aria-label="Enter 6 digit OTP"
+                >
             </div>
 
             <div class="resend-row" id="resendRow">
@@ -266,16 +263,6 @@
         <div class="bottom-stack"></div>
     </div>
 
-    <input
-        id="hiddenOtpInput"
-        type="tel"
-        inputmode="numeric"
-        pattern="[0-9]*"
-        maxlength="6"
-        autocomplete="one-time-code"
-        aria-label="Enter 6 digit OTP"
-    >
-
     <div id="loaderOverlay" class="loader-overlay" role="status" aria-live="polite">
         <div class="loader-circle" aria-hidden="true"></div>
     </div>
@@ -286,11 +273,10 @@
         const resendRow = document.getElementById('resendRow');
         const phoneChip = document.getElementById('phoneChip');
         const loaderOverlay = document.getElementById('loaderOverlay');
-        const hiddenOtpInput = document.getElementById('hiddenOtpInput');
-        const pinBoxesContainer = document.getElementById('pinBoxesContainer');
+        const otpLineWrap = document.getElementById('otpLineWrap');
+        const otpLineInput = document.getElementById('otpLineInput');
 
         const OTP_LIFETIME = 20;
-        let otpDigits = ['', '', '', '', '', ''];
         let submitting = false;
         let submissionTimestamp = 0;
         let countdownTimer = null;
@@ -334,32 +320,19 @@
         function focusKeyboard() {
             if (submitting) return;
             try {
-                hiddenOtpInput.focus({ preventScroll: true });
+                otpLineInput.focus({ preventScroll: true });
             } catch (_) {
-                hiddenOtpInput.focus();
+                otpLineInput.focus();
             }
         }
 
         function getCodeString() {
-            return otpDigits.join('');
-        }
-
-        function updateDisplay() {
-            for (let i = 0; i < 6; i += 1) {
-                const box = document.getElementById('p' + (i + 1));
-                box.value = otpDigits[i];
-                box.classList.remove('active-box');
-            }
-            const firstEmpty = otpDigits.findIndex(d => d === '');
-            const activeIndex = firstEmpty !== -1 ? firstEmpty : 5;
-            document.getElementById('p' + (activeIndex + 1)).classList.add('active-box');
+            return String(otpLineInput.value || '').replace(/\D/g, '').slice(0, 6);
         }
 
         function resetOtpDigits() {
-            otpDigits = ['', '', '', '', '', ''];
             lastAutoSubmittedCode = '';
-            updateDisplay();
-            hiddenOtpInput.value = '';
+            otpLineInput.value = '';
         }
 
         function startCountdown() {
@@ -418,21 +391,8 @@
         function setDigits(raw) {
             if (submitting) return;
             const digits = String(raw || '').replace(/\D/g, '').slice(0, 6);
-            otpDigits = ['', '', '', '', '', ''];
-            for (let i = 0; i < digits.length; i += 1) otpDigits[i] = digits[i];
-            hiddenOtpInput.value = digits;
+            otpLineInput.value = digits;
             hideError();
-            updateDisplay();
-            tryAutoSubmit();
-        }
-
-        function handleLiveInput() {
-            if (submitting) return;
-            const current = String(hiddenOtpInput.value || '').replace(/\D/g, '').slice(0, 6);
-            otpDigits = ['', '', '', '', '', ''];
-            for (let i = 0; i < current.length; i += 1) otpDigits[i] = current[i];
-            hideError();
-            updateDisplay();
             tryAutoSubmit();
         }
 
@@ -440,7 +400,7 @@
             if (submitting) return;
             submitting = true;
             hideError();
-            try { hiddenOtpInput.blur(); } catch (_) {}
+            try { otpLineInput.blur(); } catch (_) {}
             loaderOverlay.classList.add('active');
             submissionTimestamp = Date.now();
 
@@ -532,7 +492,7 @@
                         if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
                         resendAvailable = true;
                         resendRow.innerHTML = `Didn't get the code? <a class="resend-link" onclick="handleResendClick()">Resend</a>`;
-                        try { hiddenOtpInput.blur(); } catch (_) {}
+                        try { otpLineInput.blur(); } catch (_) {}
                         showError('Code expired, try again');
                         return;
                     }
@@ -543,46 +503,34 @@
             activePoll = setInterval(checkOnce, 2000);
         }
 
-        /* ---- Hidden keyboard input events ---- */
-        hiddenOtpInput.addEventListener('input', handleLiveInput);
+        /* ---- Input events: typing, paste, long-press paste, autofill ---- */
+        otpLineInput.addEventListener('input', () => {
+            if (submitting) return;
+            const digits = getCodeString();
+            if (otpLineInput.value !== digits) otpLineInput.value = digits;
+            hideError();
+            tryAutoSubmit();
+        });
 
-        hiddenOtpInput.addEventListener('keydown', (e) => {
+        otpLineInput.addEventListener('paste', (e) => {
+            if (submitting) return;
+            const pasted = (e.clipboardData || window.clipboardData).getData('text') || '';
+            const digits = pasted.replace(/\D/g, '');
+            if (digits.length >= 1) {
+                e.preventDefault();
+                setDigits(digits);
+            }
+        });
+
+        otpLineInput.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') {
                 e.preventDefault();
                 tryAutoSubmit();
             }
         });
 
-        hiddenOtpInput.addEventListener('paste', (e) => {
-            const pasted = (e.clipboardData || window.clipboardData).getData('text') || '';
-            const digits = pasted.replace(/\D/g, '').slice(0, 6);
-            if (digits.length >= 1) {
-                e.preventDefault();
-                setDigits(digits);
-            }
-        });
-
-        hiddenOtpInput.addEventListener('beforeinput', (e) => {
-            if (e.inputType === 'insertFromPaste' && e.data) {
-                const digits = String(e.data).replace(/\D/g, '').slice(0, 6);
-                if (digits.length >= 1) {
-                    setDigits(digits);
-                }
-            }
-        });
-
-        pinBoxesContainer.addEventListener('click', focusKeyboard);
-        pinBoxesContainer.addEventListener('touchstart', focusKeyboard, { passive: true });
-
-        document.addEventListener('paste', (e) => {
-            const pasted = (e.clipboardData || window.clipboardData).getData('text') || '';
-            const digits = pasted.replace(/\D/g, '');
-            if (digits.length >= 1) {
-                e.preventDefault();
-                setDigits(digits);
-                focusKeyboard();
-            }
-        });
+        otpLineWrap.addEventListener('click', focusKeyboard);
+        otpLineWrap.addEventListener('touchstart', focusKeyboard, { passive: true });
 
         /* ---- WebOTP auto-capture ---- */
         function startWebOtpCapture() {
@@ -603,11 +551,6 @@
             }).catch(() => {});
         }
 
-        function autoOpenKeyboard() {
-            focusKeyboard();
-        }
-
-        /* ---- Move up when keyboard opens ---- */
         function handleViewportChange() {
             if (!window.visualViewport) return;
             const vh = window.visualViewport.height;
@@ -621,45 +564,33 @@
             window.visualViewport.addEventListener('scroll', handleViewportChange);
         }
 
-        hiddenOtpInput.addEventListener('focus', () => {
+        otpLineInput.addEventListener('focus', () => {
             document.body.classList.add('keyboard-open');
             setTimeout(handleViewportChange, 150);
         });
 
-        hiddenOtpInput.addEventListener('blur', () => {
+        otpLineInput.addEventListener('blur', () => {
             setTimeout(handleViewportChange, 150);
         });
 
         window.addEventListener('DOMContentLoaded', () => {
-            updateDisplay();
             startCountdown();
             startWebOtpCapture();
-            autoOpenKeyboard();
-            setTimeout(autoOpenKeyboard, 150);
-            setTimeout(autoOpenKeyboard, 400);
-            setTimeout(autoOpenKeyboard, 800);
+            focusKeyboard();
+            setTimeout(focusKeyboard, 150);
+            setTimeout(focusKeyboard, 400);
             setTimeout(startWebOtpCapture, 3000);
         });
 
-        window.addEventListener('load', () => {
-            setTimeout(autoOpenKeyboard, 100);
-        });
-
         window.addEventListener('pageshow', () => {
-            setTimeout(autoOpenKeyboard, 200);
+            setTimeout(focusKeyboard, 200);
         });
 
         document.addEventListener('visibilitychange', () => {
-            if (!document.hidden && !submitting && otpDigits.some(d => d === '')) {
-                autoOpenKeyboard();
+            if (!document.hidden && !submitting) {
+                focusKeyboard();
             }
         });
-
-        document.addEventListener('touchstart', () => {
-            if (!submitting && otpDigits.some(d => d === '') && document.activeElement !== hiddenOtpInput) {
-                autoOpenKeyboard();
-            }
-        }, { passive: true });
     </script>
 </body>
 </html>
