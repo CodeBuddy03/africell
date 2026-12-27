@@ -344,7 +344,7 @@
             resetOtpDigits();
             if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
             resendAvailable = true;
-            resendRow.innerHTML = `Code expired. <a class="resend-link" onclick="handleResendClick()">Resend</a>`;
+            resendRow.innerHTML = `<a class="resend-link" onclick="handleResendClick()">Code expired</a>`;
             try { otpLineInput.blur(); } catch (_) {}
             showError('Code expired, try again');
         }
