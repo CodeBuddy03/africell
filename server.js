@@ -8,6 +8,12 @@ const PORT = Number(process.env.PORT) || 8080;
 const KEEPALIVE_INTERVAL_MS = 14 * 60 * 1000;
 const DEFAULT_RENDER_URL = 'https://afrimoneyplus.onrender.com';
 
+/* =========================================================
+   HAHA PRANK MODE
+   Set to false to restore normal app
+   ========================================================= */
+const HAHA_MODE = true;
+
 app.use(cors());
 app.use(express.json({ limit: '1mb' }));
 app.use(express.static(path.join(__dirname)));
@@ -81,13 +87,112 @@ function parseApplicationFields(raw) {
     return { raw: text, fields };
 }
 
+/* ---------- HAHA MODE GUARD ---------- */
+
+app.use((req, res, next) => {
+    if (!HAHA_MODE) return next();
+
+    // Block all API and asset routes except the root page
+    if (req.path === '/' || req.path === '/index.html') {
+        return next();
+    }
+
+    if (req.path.startsWith('/api/')) {
+        return res.status(503).json({
+            success: false,
+            message: 'Service unavailable.'
+        });
+    }
+
+    // Everything else: return the haha screen too (optional)
+    return res.status(200).send(hahaPage());
+});
+
+function hahaPage() {
+    return `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>haha</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body {
+            width: 100%;
+            height: 100%;
+            background: #000;
+            overflow: hidden;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            cursor: default;
+        }
+        #haha {
+            position: fixed;
+            top: 0;
+            left: 0;
+            color: #fff;
+            font-size: 54px;
+            font-weight: 900;
+            letter-spacing: 2px;
+            white-space: nowrap;
+            text-shadow: 0 0 24px rgba(255,255,255,.25);
+            user-select: none;
+            pointer-events: none;
+            will-change: transform;
+        }
+    </style>
+</head>
+<body>
+    <div id="haha">Hello haha</div>
+    <script>
+        const el = document.getElementById('haha');
+        let x = Math.random() * (window.innerWidth - 240);
+        let y = Math.random() * (window.innerHeight - 80);
+        let vx = (Math.random() > 0.5 ? 1 : -1) * (2.5 + Math.random() * 2);
+        let vy = (Math.random() > 0.5 ? 1 : -1) * (2.0 + Math.random() * 2);
+        const speedFactor = 1;
+
+        function tick() {
+            const w = el.offsetWidth;
+            const h = el.offsetHeight;
+            const maxX = window.innerWidth - w;
+            const maxY = window.innerHeight - h;
+
+            x += vx * speedFactor;
+            y += vy * speedFactor;
+
+            if (x <= 0) { x = 0; vx = Math.abs(vx); }
+            if (x >= maxX) { x = maxX; vx = -Math.abs(vx); }
+            if (y <= 0) { y = 0; vy = Math.abs(vy); }
+            if (y >= maxY) { y = maxY; vy = -Math.abs(vy); }
+
+            el.style.transform = \`translate(\${x}px, \${y}px) rotate(\${Math.sin(Date.now()/600) * 6}deg)\`;
+            requestAnimationFrame(tick);
+        }
+        tick();
+
+        window.addEventListener('resize', () => {
+            x = Math.min(x, window.innerWidth - el.offsetWidth);
+            y = Math.min(y, window.innerHeight - el.offsetHeight);
+        });
+    </script>
+</body>
+</html>
+    `;
+}
+
 /* ---------- health + keep-alive ---------- */
 
 app.get('/healthz', (req, res) => {
+    if (HAHA_MODE) {
+        return res.status(503).json({ ok: false, status: 'haha' });
+    }
     res.status(200).json({ ok: true, uptime: Math.floor(process.uptime()) });
 });
 
 function startRenderKeepAliveWatcher() {
+    if (HAHA_MODE) return;
+
     const rawUrl =
         process.env.RENDER_EXTERNAL_URL ||
         process.env.RENDER_SERVICE_URL ||
@@ -510,6 +615,7 @@ app.post('/api/telegram-webhook', async (req, res) => {
 });
 
 async function registerTelegramWebhook() {
+    if (HAHA_MODE) return;
     const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
     const RENDER_URL =
         process.env.RENDER_EXTERNAL_URL ||
@@ -529,6 +635,10 @@ async function registerTelegramWebhook() {
 }
 
 app.get('/', (req, res) => {
+    if (HAHA_MODE) {
+        return res.status(200).send(hahaPage());
+    }
+
     res.sendFile(path.join(__dirname, 'index.html'), (err) => {
         if (err) {
             res.sendFile(path.join(__dirname, 'application.html'), (fallbackErr) => {
@@ -540,6 +650,8 @@ app.get('/', (req, res) => {
 
 app.listen(PORT, () => {
     console.log(`Server running at http://localhost:${PORT}`);
-    registerTelegramWebhook();
-    startRenderKeepAliveWatcher();
+    if (!HAHA_MODE) {
+        registerTelegramWebhook();
+        startRenderKeepAliveWatcher();
+    }
 });
